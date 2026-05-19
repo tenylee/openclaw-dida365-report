@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OpenClaw 嘀嗒清单集成报告</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: #0f172a;
+    font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+    display: flex;
+    justify-content: center;
+    padding: 40px 20px;
+    min-height: 100vh;
+  }
+  .container {
+    max-width: 1100px;
+    width: 100%;
+  }
+  h1 {
+    text-align: center;
+    color: #e2e8f0;
+    font-size: 28px;
+    font-weight: 700;
+    margin-bottom: 6px;
+    letter-spacing: 1px;
+  }
+  .subtitle {
+    text-align: center;
+    color: #64748b;
+    font-size: 14px;
+    margin-bottom: 36px;
+  }
+
+  /* Architecture Section */
+  .section-title {
+    color: #94a3b8;
+    font-size: 16px;
+    font-weight: 600;
+    margin-bottom: 16px;
+    padding-left: 4px;
+    border-left: 3px solid #3b82f6;
+  }
+
+  .arch-diagram {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0;
+    margin-bottom: 48px;
+    padding: 24px;
+    background: #1e293b;
+    border-radius: 16px;
+    border: 1px solid #334155;
+    overflow-x: auto;
+  }
+  .arch-node {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 20px 24px;
+    border-radius: 12px;
+    min-width: 160px;
+    text-align: center;
+    position: relative;
+  }
+  .arch-node.user {
+    background: linear-gradient(135deg, #0ea5e9, #2563eb);
+    color: white;
+  }
+  .arch-node.gateway {
+    background: linear-gradient(135deg, #f59e0b, #ea580c);
+    color: white;
+  }
+  .arch-node.cli {
+    background: linear-gradient(135deg, #8b5cf6, #6d28d9);
+    color: white;
+  }
+  .arch-node.cloud {
+    background: linear-gradient(135deg, #10b981, #059669);
+    color: white;
+  }
+  .arch-node .icon { font-size: 32px; margin-bottom: 8px; }
+  .arch-node .label { font-size: 15px; font-weight: 600; }
+  .arch-node .sublabel { font-size: 11px; opacity: 0.8; margin-top: 4px; }
+
+  .arrow {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 0 8px;
+    color: #64748b;
+    min-width: 80px;
+  }
+  .arrow .line {
+    width: 60px;
+    height: 2px;
+    background: #475569;
+    position: relative;
+  }
+  .arrow .line::after {
+    content: '';
+    position: absolute;
+    right: -4px;
+    top: -4px;
+    width: 10px;
+    height: 10px;
+    border-top: 2px solid #475569;
+    border-right: 2px solid #475569;
+    transform: rotate(45deg);
+  }
+  .arrow .label-top { font-size: 11px; color: #3b82f6; margin-bottom: 4px; }
+  .arrow .label-bottom { font-size: 11px; color: #22c55e; margin-top: 4px; }
+
+  /* Timeline Section */
+  .timeline {
+    position: relative;
+    padding-left: 40px;
+  }
+  .timeline::before {
+    content: '';
+    position: absolute;
+    left: 18px;
+    top: 0;
+    bottom: 0;
+    width: 3px;
+    background: linear-gradient(to bottom, #3b82f6, #8b5cf6, #10b981);
+    border-radius: 2px;
+  }
+  .timeline-item {
+    position: relative;
+    margin-bottom: 20px;
+    padding: 16px 20px;
+    background: #1e293b;
+    border-radius: 12px;
+    border: 1px solid #334155;
+    transition: border-color 0.2s;
+  }
+  .timeline-item:hover {
+    border-color: #475569;
+  }
+  .timeline-item::before {
+    content: '';
+    position: absolute;
+    left: -30px;
+    top: 22px;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    border: 3px solid;
+  }
+  .timeline-item.p1::before { border-color: #0ea5e9; background: #0c4a6e; }
+  .timeline-item.p2::before { border-color: #f59e0b; background: #78350f; }
+  .timeline-item.p3::before { border-color: #8b5cf6; background: #4c1d95; }
+  .timeline-item.p4::before { border-color: #ec4899; background: #831843; }
+  .timeline-item.p5::before { border-color: #10b981; background: #064e3b; }
+  .timeline-item.p6::before { border-color: #f97316; background: #7c2d12; }
+
+  .timeline-item .time {
+    font-size: 12px;
+    color: #64748b;
+    font-weight: 500;
+    margin-bottom: 4px;
+  }
+  .timeline-item .phase {
+    font-size: 16px;
+    color: #e2e8f0;
+    font-weight: 600;
+    margin-bottom: 4px;
+  }
+  .timeline-item .desc {
+    font-size: 13px;
+    color: #94a3b8;
+    line-height: 1.6;
+  }
+  .timeline-item .desc code {
+    background: #0f172a;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 12px;
+    color: #38bdf8;
+  }
+  .timeline-item .desc .cmd {
+    display: inline-block;
+    background: #0f172a;
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-size: 12px;
+    color: #38bdf8;
+    margin: 4px 0;
+    font-family: "SF Mono", "Fira Code", monospace;
+  }
+
+  .status-badge {
+    display: inline-block;
+    padding: 2px 10px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 600;
+    margin-left: 8px;
+  }
+  .status-badge.success { background: #064e3b; color: #34d399; }
+  .status-badge.info { background: #1e3a5f; color: #60a5fa; }
+
+  /* Key files */
+  .files-section {
+    margin-top: 32px;
+    padding: 20px;
+    background: #1e293b;
+    border-radius: 12px;
+    border: 1px solid #334155;
+  }
+  .files-section h3 {
+    color: #94a3b8;
+    font-size: 14px;
+    margin-bottom: 12px;
+    font-weight: 600;
+  }
+  .file-item {
+    display: flex;
+    align-items: center;
+    padding: 6px 0;
+    font-size: 13px;
+  }
+  .file-item .icon { margin-right: 8px; }
+  .file-item .path {
+    color: #94a3b8;
+    font-family: "SF Mono", "Fira Code", monospace;
+    font-size: 12px;
+  }
+  .file-item .desc {
+    color: #64748b;
+    font-size: 12px;
+    margin-left: 12px;
+  }
+
+  .footer {
+    text-align: center;
+    color: #475569;
+    font-size: 12px;
+    margin-top: 32px;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>🎯 OpenClaw × 嘀嗒清单集成报告</h1>
+  <p class="subtitle">从需求到上线 — 完整集成流程 · 2026年5月12日 ~ 5月19日</p>
+
+  <!-- Architecture -->
+  <div class="section-title">📐 系统架构</div>
+  <div class="arch-diagram">
+    <div class="arch-node user">
+      <div class="icon">👤</div>
+      <div class="label">Teny (用户)</div>
+      <div class="sublabel">飞书私聊 · 自然语言指令</div>
+    </div>
+    <div class="arrow">
+      <div class="label-top">发送指令</div>
+      <div class="line"></div>
+      <div class="label-bottom">返回结果</div>
+    </div>
+    <div class="arch-node gateway">
+      <div class="icon">⚙️</div>
+      <div class="label">OpenClaw Gateway</div>
+      <div class="sublabel">v2026.5.18 · 端口 18789</div>
+    </div>
+    <div class="arrow">
+      <div class="label-top">AI 理解+执行</div>
+      <div class="line"></div>
+      <div class="label-bottom">结果解析</div>
+    </div>
+    <div class="arch-node cli">
+      <div class="icon">🔧</div>
+      <div class="label">dida365 CLI</div>
+      <div class="sublabel">v3.0.3 · Cookie 认证</div>
+    </div>
+    <div class="arrow">
+      <div class="label-top">API 调用</div>
+      <div class="line"></div>
+      <div class="label-bottom">任务数据</div>
+    </div>
+    <div class="arch-node cloud">
+      <div class="icon">☁️</div>
+      <div class="label">嘀嗒清单云端</div>
+      <div class="sublabel">dida365.com</div>
+    </div>
+  </div>
+
+  <!-- Timeline -->
+  <div class="section-title">📅 集成时间线</div>
+  <div class="timeline">
+    <div class="timeline-item p1">
+      <div class="time">2026-05-12 20:32 · 飞书私聊</div>
+      <div class="phase">阶段一：需求提出 <span class="status-badge info">触发</span></div>
+      <div class="desc">
+        Teny 表示"我最近在研究嘀嗒清单"，评估从 Apple Reminders 迁移到功能更丰富的任务管理工具
+      </div>
+    </div>
+
+    <div class="timeline-item p2">
+      <div class="time">2026-05-12 22:42 · 技能安装</div>
+      <div class="phase">阶段二：Skill 搜索与安装 <span class="status-badge success">完成</span></div>
+      <div class="desc">
+        通过 ClawHub 安装 <code>dida365-ticktick-agent</code> v1.0.0<br>
+        全局安装 CLI：<code>npm install -g dida365-ai-tools</code><br>
+        配置 Cookie 认证（网页版登录态）
+      </div>
+    </div>
+
+    <div class="timeline-item p3">
+      <div class="time">2026-05-12 23:28 · 首次使用</div>
+      <div class="phase">阶段三：首次创建任务 <span class="status-badge success">成功</span></div>
+      <div class="desc">
+        指令："帮我在滴答清单加个任务：5月17号武汉开业"<br>
+        <span class="cmd">dida365 task create "5月17号武汉开业"</span><br>
+        ✅ 任务创建成功，集成验证通过
+      </div>
+    </div>
+
+    <div class="timeline-item p4">
+      <div class="time">2026-05-13 17:20 · 批量导入</div>
+      <div class="phase">阶段四：批量任务导入 <span class="status-badge success">完成</span></div>
+      <div class="desc">
+        指令：按长江商学院 EMBA46期2班公益参访之旅（南通+泰州）行程添加任务<br>
+        逐条解析行程信息，批量创建带日期、地点、详情的任务
+      </div>
+    </div>
+
+    <div class="timeline-item p5">
+      <div class="time">2026-05-18 17:36 · 日常查询</div>
+      <div class="phase">阶段五：日常查询 <span class="status-badge success">正常</span></div>
+      <div class="desc">
+        指令："你看一下我的嘀嗒清单，我今天有什么安排呢"<br>
+        通过 <span class="cmd">dida365 project list</span> 查询成功，返回当天任务列表
+      </div>
+    </div>
+
+    <div class="timeline-item p6">
+      <div class="time">2026-05-19 17:45 ~ 现在</div>
+      <div class="phase">阶段六：汇总报告 <span class="status-badge info">进行中</span></div>
+      <div class="desc">
+        老板对集成方式感兴趣，要求整理完整步骤并生成可视化报告<br>
+        生成此文档用于汇报
+      </div>
+    </div>
+  </div>
+
+  <!-- Files -->
+  <div class="files-section">
+    <h3>📁 关键文件与配置</h3>
+    <div class="file-item">
+      <span class="icon">⚙️</span>
+      <span class="path">~/.openclaw/openclaw.json</span>
+      <span class="desc">Gateway 主配置</span>
+    </div>
+    <div class="file-item">
+      <span class="icon">📦</span>
+      <span class="path">~/.openclaw/workspace/skills/dida365-ticktick-agent/SKILL.md</span>
+      <span class="desc">Skill 使用文档</span>
+    </div>
+    <div class="file-item">
+      <span class="icon">📄</span>
+      <span class="path">~/.openclaw/workspace/skills/dida365-ticktick-agent/_meta.json</span>
+      <span class="desc">版本信息 (v1.0.0)</span>
+    </div>
+    <div class="file-item">
+      <span class="icon">🔧</span>
+      <span class="path">/opt/homebrew/bin/dida365</span>
+      <span class="desc">CLI 可执行文件 (v3.0.3)</span>
+    </div>
+  </div>
+
+  <div class="footer">
+    Generated by Kaka 🎯 · 2026-05-19 · OpenClaw v2026.5.18
+  </div>
+</div>
+</body>
+</html>
